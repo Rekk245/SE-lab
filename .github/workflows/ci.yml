@@ -1,0 +1,34 @@
+name: Shared Ledger CI
+
+# Every pushed branch runs the suite. PRs targeting main are checked as well.
+on:
+  push:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Python 3.13 tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      # Support both the course repository layout and a standalone project.
+      - name: Compile Python sources
+        working-directory: ${{ hashFiles('lab4/code/pyproject.toml') != '' && 'lab4/code' || '.' }}
+        run: python -m compileall -q shared_ledger tests tools run.py
+      # The tests use real SQLite with temporary files and do not open a GUI.
+      - name: Run all unit and integration tests
+        working-directory: ${{ hashFiles('lab4/code/pyproject.toml') != '' && 'lab4/code' || '.' }}
+        run: python -m unittest discover -v
